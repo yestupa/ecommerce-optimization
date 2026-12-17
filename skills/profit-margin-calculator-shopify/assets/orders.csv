@@ -1,0 +1,4 @@
+case,currency,goods,shipping_income,refunds,net_cogs,fulfillment,payment,platform,other,ads,overhead,target
+baseline,USD,100,0,0,45,10,3,1,1,20,5,10
+partial-refund,USD,100,0,30,35,10,3,1,2,20,5,10
+full-refund,USD,100,0,100,0,10,3,1,0,20,5,10

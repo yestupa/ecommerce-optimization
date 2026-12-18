@@ -1,4 +1,6 @@
-# 价格定位与促销边界 · Decision rules
+# Competitive pricing and promotion limits · Decision rules
+
+[中文](decision.zh-CN.md) · [English](decision.md)
 
 ## 1. Establish the Evidence Boundary
 

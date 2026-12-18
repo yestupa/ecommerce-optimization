@@ -1,4 +1,6 @@
-# 动态定价模拟 · Decision rules
+# Dynamic pricing simulation · Decision rules
+
+[中文](decision.zh-CN.md) · [English](decision.md)
 
 ## 1. Establish the Evidence Boundary
 

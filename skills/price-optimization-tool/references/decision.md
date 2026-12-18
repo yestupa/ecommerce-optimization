@@ -1,4 +1,6 @@
-# 候选售价与价格弹性 · Decision rules
+# Price candidates and elasticity · Decision rules
+
+[中文](decision.zh-CN.md) · [English](decision.md)
 
 ## 1. Define the Decision and Evidence Boundary
 

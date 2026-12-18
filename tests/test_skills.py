@@ -77,8 +77,12 @@ class Catalog(unittest.TestCase):
         for p in ROOT.rglob("*.md"):
             for link in re.findall(r"\]\(([^)]+)\)", p.read_text(encoding="utf8")):
                 if not link.startswith("https://"):
-                    target = (p.parent / link.split("#")[0]).resolve()
+                    path, _, fragment = link.partition("#")
+                    target = (p.parent / path).resolve() if path else p
                     self.assertTrue(target.is_relative_to(ROOT) and target.is_file(), (p, link))
+                    if fragment:
+                        headings = re.findall(r"^## (.+)$", target.read_text(encoding="utf8"), re.M)
+                        self.assertIn(fragment, {h.lower() for h in headings}, (p, link))
 
     def test_no_promotional_content(self):
         for path in SKILLS.rglob("*"):
@@ -94,8 +98,64 @@ class Catalog(unittest.TestCase):
                 folder = Path(tmp) / "isolated"
                 shutil.copytree(script.parent.parent, folder)
                 body = (folder / "SKILL.md").read_text(encoding="utf8")
-                example, = re.findall(r"python3 scripts/[\w.]+ ([^`]+)", body)
-                self.assertTrue(cli(folder, *example.split()))
+                zh, en = body.split("\n## English\n")
+                cmd = r"python3 scripts/([\w.]+) ([^\x60]+)"
+                example, = re.findall(cmd, zh)
+                translated, = re.findall(cmd, en)
+                self.assertEqual(example, translated)
+                self.assertEqual(example[0], script.name)
+                self.assertTrue(cli(folder, *example[1].split()))
+
+    def test_bilingual_workflows(self):
+        for skill in SKILLS.glob("*/SKILL.md"):
+            with self.subTest(skill=skill.parent.name):
+                text = skill.read_text(encoding="utf8")
+                header, body = text.split("\n## 中文\n")
+                cn, en = body.split("\n## English\n")
+                description = header.split("description: ", 1)[1].splitlines()[0]
+                self.assertRegex(description, r"[\u4e00-\u9fff]")
+                self.assertIn("Use to ", description)
+                self.assertNotRegex(en, r"[\u4e00-\u9fff]")
+                for title in ("Inputs", "Workflow", "Deliverables and verification"):
+                    self.assertIn("### " + title, en)
+                self.assertIn("**Illustrative example**", en)
+                self.assertEqual("shopify" in skill.parent.name, "### Shopify checks" in en)
+                for pattern in (r"^\d+\.", r"https://[^>]+", r"\d+(?:\.\d+)?%?"):
+                    self.assertEqual(re.findall(pattern, cn, re.M), re.findall(pattern, en, re.M))
+                self.assertEqual(cn.count("\n### "), en.count("\n### "))
+
+    def test_language_navigation_and_directory_parity(self):
+        for source in ("README.md", "docs/platforms.md", "docs/coverage.md", "docs/tools.md"):
+            with self.subTest(source=source):
+                cn_path = ROOT / source
+                en_path = cn_path.with_suffix(".en.md")
+                cn = cn_path.read_text(encoding="utf8")
+                en = en_path.read_text(encoding="utf8")
+                self.assertIn(f"({en_path.name})", cn)
+                self.assertIn(f"({cn_path.name})", en)
+                self.assertNotRegex(en.replace("简体中文", ""), r"[\u4e00-\u9fff]")
+                self.assertEqual(re.findall(r"skills/([\w-]+)/SKILL.md\)", cn),
+                                 re.findall(r"skills/([\w-]+)/SKILL.md#english\)", en))
+                self.assertEqual(re.findall(r"\x60{3}bash(.*?)\x60{3}", cn, re.S),
+                                 re.findall(r"\x60{3}bash(.*?)\x60{3}", en, re.S))
+                if source == "docs/platforms.md":
+                    self.assertEqual(en.count("| Transferable method |"), 17)
+                    self.assertEqual(en.count("| Platform-dependent |"), 14)
+
+    def test_pricing_formulas(self):
+        refs = list(SKILLS.glob("*/references/decision.md"))
+        self.assertEqual(len(refs), 3)
+        for ref in refs:
+            with self.subTest(skill=ref.parents[1].name):
+                en = ref.read_text(encoding="utf8")
+                cn = ref.with_name("decision.zh-CN.md").read_text(encoding="utf8")
+                self.assertEqual(re.findall(r"^## \d+\.", cn, re.M), re.findall(r"^## \d+\.", en, re.M))
+                code = r"\x60{3}text(.*?)\x60{3}"
+                self.assertTrue(re.findall(code, en, re.S))
+                self.assertEqual(re.findall(code, cn, re.S), re.findall(code, en, re.S))
+                skill = (ref.parents[1] / "SKILL.md").read_text(encoding="utf8")
+                self.assertIn("(references/decision.zh-CN.md)", skill)
+                self.assertIn("(references/decision.md)", skill)
 
 
 class Orders(unittest.TestCase):
